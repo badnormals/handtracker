@@ -68,7 +68,7 @@ The built-in is usually 0 and the external (phone, camera) is often 1 — the pr
 
 Hand tracking is pretty cheap, so using the CPU is the most foolproof way, but can still be slow on some computers.
 
- `USE_GPU = True` tries the GPU if compatible, and can give you a good speedup. On macOS it leaks memory so use a GPU or sculpt very fast until your RAM fills up :)
+ `USE_GPU = True` tries the GPU if compatible, and can give you a good speedup. On macOS it leaks memory so use a CPU or sculpt very fast until your RAM fills up :)
 
 The FPS dipping when you lose/re-acquire the hand is MediaPipe re-running the heavier palm detector; once a hand is locked it only runs the cheaper landmark tracker.
   
