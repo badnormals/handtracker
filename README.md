@@ -3,10 +3,12 @@
 Track your hand with a camera, and use gestures to sculpt meshes in Blender!
 **Open hand** is free cursor movement, **fist** orbits in the view and **pinch** sculpts with the selected brush.
 
+
 ## Setup on Linux / macOS
+
 ```bash
 # Create a project folder and navigate to it in terminal, clone the repo
-mkdir handtracker && cd handtracker && git clone https://github.com/badnormals/handtracker.git
+git clone https://github.com/badnormals/handtracker.git && cd handtracker/ 
 
 # Create and activate a virtual environment:
 python3 -m venv .venv && source .venv/bin/activate
@@ -17,13 +19,15 @@ pip install -r requirements.txt
 # Run
 python tracker.py
 ```
+
+
 ## Setup on Windows
 
 For the regular command prompt and not PowerShell.
 
 ```bash
 # Create folder and enter it
-mkdir handtracker & cd handtracker & git clone https://github.com/badnormals/handtracker.git
+git clone https://github.com/badnormals/handtracker.git & cd handtracker
 
 # Create and activate virtual environment
 python -m venv .venv & .venv\Scripts\activate
