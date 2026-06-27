@@ -1,0 +1,24 @@
+# Python
+*.pyc
+__pycache__/
+*.egg-info/
+build/
+dist/
+
+# Environments and secrets
+.env
+.venv
+venv/
+env/
+
+# MediaPipe model (download instructions in README)
+*.task
+hand_landmarker.task
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
