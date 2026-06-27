@@ -13,8 +13,7 @@ lightweight target state. The worker body is wrapped in try/except so a stray
 error logs instead of killing the thread.
 
 Interface (tracking thread, all non-blocking):
-    set_action(name) / set_target_norm(x, y) / add_relative(dx, dy)
-    clear_target() / cleanup()
+    set_action(name) / set_target_norm(x, y) / clear_target() / cleanup()
 """
 import math
 import threading
@@ -77,7 +76,6 @@ class Controller:
         self._lock = threading.Lock()
         self._desired_action = "neutral"
         self._target = None          # absolute target in pixels, or None = hold
-        self._pending_rel = [0.0, 0.0]
         self._repress = False
 
         self._running = True
@@ -113,16 +111,10 @@ class Controller:
         with self._lock:
             self._target = (sx, sy)
 
-    def add_relative(self, dx_norm, dy_norm):
-        with self._lock:
-            self._pending_rel[0] += dx_norm * config.CURSOR_GAIN
-            self._pending_rel[1] += dy_norm * config.CURSOR_GAIN
-
     def clear_target(self):
         """No hand: stop driving the cursor entirely so it's free to move."""
         with self._lock:
             self._target = None
-            self._pending_rel = [0.0, 0.0]
 
     def _on_mod(self, key):
         """Keyboard-listener callback: flag a re-press on any modifier change."""
@@ -181,8 +173,6 @@ class Controller:
                 with self._lock:
                     desired = self._desired_action
                     target = self._target
-                    rel = self._pending_rel
-                    self._pending_rel = [0.0, 0.0]
                     repress = self._repress
                     self._repress = False
 
@@ -192,23 +182,18 @@ class Controller:
                       and config.ACTIONS[self.active].get("repress_on_modifier")):
                     self._reapply_buttons()
 
-                if config.CURSOR_MODE == "absolute":
-                    if target is None:
-                        self._cur = None      # no hand: don't drive; re-sync later
-                    elif not self.dry:
-                        if self._cur is None:
-                            p = self._mouse.position
-                            self._cur = [float(p[0]), float(p[1])]
-                        # EASE_TAU = 0 -> snap; > 0 -> glide toward target.
-                        tau = max(1e-3, config.EASE_TAU)
-                        a = 1.0 - math.exp(-dt / tau)
-                        self._cur[0] += (target[0] - self._cur[0]) * a
-                        self._cur[1] += (target[1] - self._cur[1]) * a
-                        self._mouse.position = (int(self._cur[0]),
-                                                int(self._cur[1]))
-                else:  # relative
-                    if (rel[0] or rel[1]) and not self.dry:
-                        self._mouse.move(int(rel[0]), int(rel[1]))
+                if target is None:
+                    self._cur = None          # no hand: don't drive; re-sync later
+                elif not self.dry:
+                    if self._cur is None:
+                        p = self._mouse.position
+                        self._cur = [float(p[0]), float(p[1])]
+                    # EASE_TAU = 0 -> snap; > 0 -> glide toward target.
+                    tau = max(1e-3, config.EASE_TAU)
+                    a = 1.0 - math.exp(-dt / tau)
+                    self._cur[0] += (target[0] - self._cur[0]) * a
+                    self._cur[1] += (target[1] - self._cur[1]) * a
+                    self._mouse.position = (int(self._cur[0]), int(self._cur[1]))
             except Exception as e:
                 # Never let one bad call kill the worker silently.
                 print(f"\n[control] worker error: {e}")

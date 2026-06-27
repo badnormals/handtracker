@@ -2,7 +2,7 @@
 Hand-tracking sculpt controller -- Step 1: tracking + gesture detection.
 
 Runs your webcam, detects neutral / orbit / sculpt gestures, prints what it
-sees, and moves the cursor with relative motion + clutch. No Blender yet.
+sees, and maps your hand position to the cursor (graphics-tablet style). No Blender yet.
 
 Gestures (remap in config.py):
     open hand -> neutral  (cursor FROZEN; reposition your hand freely = clutch)
@@ -133,7 +133,6 @@ def main():
     debounce = Debouncer(config.DEBOUNCE_FRAMES)
     ctrl = Controller()
 
-    prev_anchor = None
     settle = 0
     last_t = time.time()
     last_print = 0.0
@@ -167,10 +166,6 @@ def main():
             else:
                 conv = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 fmt = mp.ImageFormat.SRGB
-            ds = max(0.05, min(1.0, config.DOWNSCALE))
-            if ds < 1.0:
-                conv = cv2.resize(conv, None, fx=ds, fy=ds,
-                                  interpolation=cv2.INTER_AREA)
             mp_img = mp.Image(image_format=fmt, data=conv)
             ts_ms = int((now - start) * 1000)
             if ts_ms <= last_ts_ms:          # must be strictly increasing
@@ -206,19 +201,9 @@ def main():
                 spec = config.ACTIONS[action]
                 _t_cur = time.perf_counter()
                 if spec["cursor"] == "move" and settle == 0:
-                    if config.CURSOR_MODE == "absolute":
-                        ctrl.set_target_norm(ax, ay)
-                    elif prev_anchor is not None:
-                        dx = ax - prev_anchor[0]
-                        dy = ay - prev_anchor[1]
-                        if abs(dx) < config.DEADZONE:
-                            dx = 0.0
-                        if abs(dy) < config.DEADZONE:
-                            dy = 0.0
-                        ctrl.add_relative(dx, dy)
+                    ctrl.set_target_norm(ax, ay)
                 cursor_ms += (time.perf_counter() - _t_cur) * 1000
 
-                prev_anchor = (ax, ay)        # tracked every frame (relative clutch)
                 if settle > 0:
                     settle -= 1
 
@@ -228,8 +213,7 @@ def main():
                 if changed:
                     print(f"\n[change] {gesture} -> {action}")
             else:
-                prev_anchor = None            # lost hand: don't jump on return
-                ctrl.clear_target()           # and stop controlling the cursor
+                ctrl.clear_target()           # no hand: stop controlling the cursor
 
             _t_sa = time.perf_counter()
             ctrl.set_action(action)
